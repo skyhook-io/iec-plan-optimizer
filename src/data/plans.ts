@@ -1,13 +1,15 @@
 import type { ElectricityPlan, DayOfWeek } from '@/types';
 
-// Israeli electricity base rate (NIS per kWh) - 54.51 agorot (as of Jan 2026)
-export const IEC_BASE_RATE = 0.5451;
+// Residential energy charge before VAT, effective July 1, 2026 (table 5.3-1).
+// https://www.gov.il/BlobFolder/generalpage/idkun_medadim/he/Files_Hachlatot_nisp_1_idkun_06_2026.pdf
+export const IEC_BASE_RATE = 0.5383;
 
 // VAT rate in Israel
 export const VAT_RATE = 0.18;
 
 // Last updated timestamp for plans data
-export const PLANS_LAST_UPDATED = '2026-01-12';
+export const PLANS_LAST_UPDATED = '2026-12-03';
+const PREVIOUS_PLAN_REVIEW = '2026-01-12';
 
 // Helper for weekdays (Sunday=0 to Thursday=4)
 const WEEKDAYS: DayOfWeek[] = [0, 1, 2, 3, 4]; // Sun-Thu
@@ -41,7 +43,7 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'מסלול יום',
     requiresSmartMeter: true,
     discountWindows: [
-      { days: WEEKDAYS, startHour: 7, endHour: 17, discount: 0.16 },
+      { days: WEEKDAYS, startHour: 7, endHour: 17, discount: 0.21 },
     ],
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 7:00-17:00'],
@@ -64,6 +66,21 @@ export const electricityPlans: ElectricityPlan[] = [
     lastUpdated: PLANS_LAST_UPDATED,
   },
   {
+    id: 'super-power-10x10',
+    provider: 'Super Power',
+    providerHebrew: 'סופר פאוור',
+    planName: '10X10',
+    planNameHebrew: 'מסלול 10X10',
+    requiresSmartMeter: true,
+    discountWindows: [
+      { days: WEEKDAYS, startHour: 10, endHour: 22, discount: 0.10 },
+    ],
+    defaultDiscount: 0,
+    conditionsHebrew: ['נדרש מונה חכם', '10% הנחה בימים א-ה בין 10:00-22:00'],
+    sourceUrl: 'https://super-power.co.il/',
+    lastUpdated: PLANS_LAST_UPDATED,
+  },
+  {
     id: 'super-power-green',
     provider: 'Super Power',
     providerHebrew: 'סופר פאוור',
@@ -76,7 +93,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0.035,
     conditionsHebrew: ['100% חשמל ירוק מאנרגיה סולארית', 'הנחה בכל ימות השבוע'],
     sourceUrl: 'https://super-power.co.il/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
 
   // ===========================================
@@ -90,11 +107,11 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'הנחה 24/7',
     requiresSmartMeter: false,
     discountWindows: [
-      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.06 },
+      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.05 },
     ],
-    defaultDiscount: 0.06,
+    defaultDiscount: 0.05,
     conditionsHebrew: ['ללא צורך במונה חכם', 'הנחה קבועה בכל שעות היממה'],
-    sourceUrl: 'https://www.paz.co.il/gas-and-renewable-energy/pazgas',
+    sourceUrl: 'https://www.pazgas.co.il/he/electricity/',
     lastUpdated: PLANS_LAST_UPDATED,
   },
   {
@@ -124,7 +141,7 @@ export const electricityPlans: ElectricityPlan[] = [
       'מותנה ברישום לאפליקציית yellow',
       'ללא צורך במונה חכם',
     ],
-    sourceUrl: 'https://www.paz.co.il/gas-and-renewable-energy/pazgas',
+    sourceUrl: 'https://www.pazgas.co.il/he/electricity/',
     lastUpdated: PLANS_LAST_UPDATED,
   },
 
@@ -162,7 +179,7 @@ export const electricityPlans: ElectricityPlan[] = [
       'ללא צורך במונה חכם',
     ],
     sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'cellcom-day',
@@ -177,7 +194,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 7:00-17:00'],
     sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'cellcom-family',
@@ -192,7 +209,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 14:00-20:00'],
     sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'cellcom-night',
@@ -207,7 +224,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 23:00-7:00'],
     sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'cellcom-fixed',
@@ -222,7 +239,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0.055,
     conditionsHebrew: ['5% בשנה הראשונה, 6% בשנה השנייה+', 'ללא צורך במונה חכם'],
     sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
 
   // ===========================================
@@ -259,7 +276,7 @@ export const electricityPlans: ElectricityPlan[] = [
       'ללא צורך במונה חכם',
     ],
     sourceUrl: 'https://www.hot.net.il/heb/hotenergy/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'hot-day',
@@ -274,7 +291,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 7:00-17:00'],
     sourceUrl: 'https://www.hot.net.il/heb/hotenergy/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'hot-night',
@@ -289,7 +306,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 23:00-7:00'],
     sourceUrl: 'https://www.hot.net.il/heb/hotenergy/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
 
   // ===========================================
@@ -308,7 +325,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0.06,
     conditionsHebrew: ['5% שנה 1, 6% שנה 2, 7% שנה 3', 'ללא צורך במונה חכם'],
     sourceUrl: 'https://www.partner.co.il/n/partnerpower',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'partner-day',
@@ -323,7 +340,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 7:00-17:00'],
     sourceUrl: 'https://www.partner.co.il/n/partnerpower',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'partner-night',
@@ -338,7 +355,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 23:00-7:00'],
     sourceUrl: 'https://www.partner.co.il/n/partnerpower',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
 
   // ===========================================
@@ -357,7 +374,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0.06,
     conditionsHebrew: ['ללא צורך במונה חכם', 'הנחה בכל שעות היממה'],
     sourceUrl: 'https://www.bezeq.co.il/benergy/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'bezeq-day',
@@ -372,7 +389,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 7:00-17:00'],
     sourceUrl: 'https://www.bezeq.co.il/benergy/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
   {
     id: 'bezeq-night',
@@ -387,7 +404,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 23:00-7:00'],
     sourceUrl: 'https://www.bezeq.co.il/benergy/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
 
   // ===========================================
@@ -423,7 +440,7 @@ export const electricityPlans: ElectricityPlan[] = [
       'הנחה בכל שעות היממה',
     ],
     sourceUrl: 'https://www.amisragas.co.il/electricity/',
-    lastUpdated: PLANS_LAST_UPDATED,
+    lastUpdated: PREVIOUS_PLAN_REVIEW,
   },
 
   // ===========================================
