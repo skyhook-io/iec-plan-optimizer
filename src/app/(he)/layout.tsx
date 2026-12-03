@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { I18nProvider } from '@/components/I18nProvider';
 import { PostHogProvider } from '@/components/PostHogProvider';
-import './globals.css';
+import '../globals.css';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -15,9 +15,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'מחשבון תוכניות חשמל חכם | Smart Electricity Plan Calculator',
+  metadataBase: new URL('https://hashmal.skyhook.io'),
+  alternates: {
+    canonical: '/',
+    languages: { he: '/', en: '/en', 'x-default': '/' },
+  },
+  title: 'השוואת ספקי חשמל בישראל | מחשבון חיסכון בחשמל',
   description:
-    'מצא את התוכנית המשתלמת ביותר לחשמל על סמך הצריכה האמיתית שלך. Find the best electricity plan based on your actual smart meter usage.',
+    'השוו בין ספקי חשמל בישראל וחשבו כמה תוכלו לחסוך לפי נתוני המונה החכם או חשבון החשמל שלכם.',
   keywords: [
     'חשמל',
     'חברת החשמל',
@@ -30,7 +35,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'IEC Plan Optimizer' }],
   openGraph: {
-    title: 'מחשבון תוכניות חשמל חכם',
+    title: 'השוואת ספקי חשמל בישראל',
     description: 'מצא את התוכנית המשתלמת ביותר לחשמל על סמך הצריכה האמיתית שלך',
     type: 'website',
     locale: 'he_IL',
