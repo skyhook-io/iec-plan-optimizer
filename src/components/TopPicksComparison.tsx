@@ -22,8 +22,8 @@ export function TopPicksComparison({ topPlans, usageData }: TopPicksComparisonPr
   const { language, isRtl } = useI18n();
 
   // Always show best flat and best variable plan
-  const bestFixed = topPlans.find(r => !r.plan.requiresSmartMeter);
-  const bestTou = topPlans.find(r => r.plan.requiresSmartMeter);
+  const bestFixed = topPlans.find(r => !r.plan.requiresSmartMeter && !r.plan.creditOnly);
+  const bestTou = topPlans.find(r => r.plan.requiresSmartMeter && r.plan.discountWindows.length > 0);
 
   // Order by savings (best first)
   const top2 = [bestFixed, bestTou]
@@ -60,7 +60,7 @@ export function TopPicksComparison({ topPlans, usageData }: TopPicksComparisonPr
       <p className="text-xs text-muted-foreground mt-3 text-center">
         {language === 'he'
           ? 'החיסכון כולל מע"מ והוא על צריכה בלבד. גלול למטה לכל התוכניות.'
-          : 'Savings incl. VAT, on usage only. Scroll down for all plans.'}
+          : 'Estimates include VAT and supplier fees where applicable. App credit is shown under all plans.'}
       </p>
     </motion.div>
   );

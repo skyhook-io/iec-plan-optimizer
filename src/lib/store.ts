@@ -7,7 +7,7 @@ import { calculateAllPlans, extrapolateToAnnual } from '@/lib/calculator';
 
 const STORAGE_KEY = 'iec-plan-optimizer-data';
 
-// Serializable version of ParsedUsageData (dates as ISO strings)
+// Store the reading dates as civil dates so changing timezone cannot move a reading.
 interface SerializedUsageData {
   customerName: string;
   address: string;
@@ -24,15 +24,26 @@ interface SerializedUsageData {
   totalKwh: number;
 }
 
+function formatReadingDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function parseReadingDate(value: string): Date {
+  // Saved imports before the tariff audit used ISO timestamps.
+  return new Date(value.length === 10 ? `${value}T00:00:00` : value);
+}
+
 // Convert ParsedUsageData to serializable format
 function serializeUsageData(data: ParsedUsageData): SerializedUsageData {
   return {
     ...data,
-    startDate: data.startDate.toISOString(),
-    endDate: data.endDate.toISOString(),
+    startDate: formatReadingDate(data.startDate),
+    endDate: formatReadingDate(data.endDate),
     records: data.records.map((r) => ({
       ...r,
-      date: r.date.toISOString(),
+      date: formatReadingDate(r.date),
     })),
   };
 }
@@ -41,11 +52,11 @@ function serializeUsageData(data: ParsedUsageData): SerializedUsageData {
 function deserializeUsageData(data: SerializedUsageData): ParsedUsageData {
   return {
     ...data,
-    startDate: new Date(data.startDate),
-    endDate: new Date(data.endDate),
+    startDate: parseReadingDate(data.startDate),
+    endDate: parseReadingDate(data.endDate),
     records: data.records.map((r) => ({
       ...r,
-      date: new Date(r.date),
+      date: parseReadingDate(r.date),
     })),
   };
 }
@@ -171,9 +182,16 @@ export const useAppStore = create<AppStore>()(
 
             const usageData = serializedUsageData ? deserializeUsageData(serializedUsageData) : null;
             // Restore the open comparison using the current catalog and calculator.
-            const currentResults = results && usageData
-              ? extrapolateToAnnual(calculateAllPlans(usageData), usageData.startDate, usageData.endDate)
-              : null;
+            let currentResults: PlanResult[] | null = null;
+            if (results && usageData) {
+              try {
+                currentResults = extrapolateToAnnual(
+                  calculateAllPlans(usageData), usageData.startDate, usageData.endDate
+                );
+              } catch {
+                // Preserve the imported data and preferences if calculation fails.
+              }
+            }
 
             return {
               state: {

@@ -111,7 +111,11 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
       .sort((a, b) => b.savings - a.savings);
 
     const bestTouPlan = touPlans[0];
-    const bestFixedPlan = fixedPlans[0];
+    const bestFixedPlan = fixedPlans.find((item) => !item.plan.creditOnly);
+    const displayedPlans = [
+      ...fixedPlans.filter((item) => !item.plan.creditOnly).slice(0, 5),
+      ...fixedPlans.filter((item) => item.plan.creditOnly),
+    ];
 
     // ROI calculation for smart meter
     const additionalSavingsWithSmartMeter = bestTouPlan
@@ -125,7 +129,7 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
     return {
       yearlyCost,
       yearlyKwh,
-      fixedPlans,
+      displayedPlans,
       bestTouPlan,
       bestFixedPlan,
       additionalSavingsWithSmartMeter,
@@ -183,12 +187,12 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             {language === 'he'
-              ? 'לא דורשות מונה חכם - הנחה על כל הצריכה'
-              : "No smart meter required - discount on all usage"}
+              ? 'אפשר להשוות הנחות וצבירה גם עם מונה בסיסי'
+              : "Compare bill discounts and app credit with a basic meter"}
           </p>
         </CardHeader>
         <CardContent className="space-y-3">
-          {calculations.fixedPlans.slice(0, 5).map((item, index) => (
+          {calculations.displayedPlans.map((item, index) => (
             <motion.div
               key={item.plan.id}
               initial={{ opacity: 0, y: 10 }}

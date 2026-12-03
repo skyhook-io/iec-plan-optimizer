@@ -27,6 +27,7 @@ export interface DiscountWindow {
   startHour: number; // e.g., 7 for 7:00
   endHour: number; // e.g., 17 for 17:00 (if endHour < startHour, spans midnight)
   discount: number; // e.g., 0.16 = 16%
+  excludeOutsideDays?: boolean; // The supplier explicitly excludes other calendar days
 }
 
 // Electricity provider plan

@@ -16,7 +16,13 @@ const holidayDates = new Set([
 
 function getExcludedDates(records: UsageRecord[]): Set<number> {
   const dates = new Set(records.map((record) => record.date.getTime()));
-  return new Set(Array.from(dates).filter((date) => {
+  const candidateDates = new Set(dates);
+  for (const date of dates) {
+    const previous = new Date(date);
+    previous.setDate(previous.getDate() - 1);
+    candidateDates.add(previous.getTime());
+  }
+  return new Set(Array.from(candidateDates).filter((date) => {
     const parts = hebrewCalendar.formatToParts(date);
     const day = parts.find((part) => part.type === 'day')?.value;
     const month = parts.find((part) => part.type === 'month')?.value;
@@ -29,18 +35,31 @@ function getDiscountForRecord(
   plan: ElectricityPlan,
   excludedDates: Set<number>
 ): number {
-  if (plan.excludesHolidays && excludedDates.has(record.date.getTime())) return 0;
   const hour = Number.parseInt(record.time, 10);
-  return getWindowDiscount(plan, hour, record.date.getDay() as DayOfWeek);
+  const day = record.date.getDay() as DayOfWeek;
+  if (!plan.excludesHolidays) return getWindowDiscount(plan, hour, day);
+  const date = record.date.getTime();
+  return getWindowDiscount(plan, hour, day, (afterMidnight) => {
+    if (excludedDates.has(date)) return false;
+    if (!afterMidnight) return true;
+    const startDate = new Date(date);
+    startDate.setDate(startDate.getDate() - 1);
+    return !excludedDates.has(startDate.getTime());
+  });
 }
 
-function getWindowDiscount(plan: ElectricityPlan, hour: number, day: DayOfWeek): number {
+function getWindowDiscount(
+  plan: ElectricityPlan, hour: number, day: DayOfWeek,
+  isEligible = (_afterMidnight: boolean) => true
+): number {
   for (const window of plan.discountWindows) {
     const overnight = window.startHour > window.endHour;
     const afterMidnight = overnight && hour < window.endHour;
     const startDay = afterMidnight ? ((day + 6) % 7) as DayOfWeek : day;
     if (window.days.includes(startDay) &&
-      (afterMidnight || (hour >= window.startHour && (overnight || hour < window.endHour)))) {
+      (!window.excludeOutsideDays || window.days.includes(day)) &&
+      (afterMidnight || (hour >= window.startHour && (overnight || hour < window.endHour))) &&
+      isEligible(afterMidnight)) {
       return window.discount;
     }
   }
@@ -103,12 +122,23 @@ function calculateBillBasedBreakdown(
 
   // Calculate savings for each month
   for (const [, monthRecords] of monthlyUsage) {
-    const monthKwh = monthRecords.reduce((sum, r) => sum + r.kwhUsage, 0);
+    let monthKwh = 0;
+    let firstDay = 31;
+    let lastDay = 1;
+    for (const record of monthRecords) {
+      monthKwh += record.kwhUsage;
+      const day = record.date.getDate();
+      firstDay = Math.min(firstDay, day);
+      lastDay = Math.max(lastDay, day);
+    }
+    const date = monthRecords[0].date;
+    const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     const monthBill = monthKwh * IEC_BASE_RATE;
     totalKwh += monthKwh;
 
-    // Get discount for this month's bill amount
-    const discount = getDiscountForBillAmount(monthBill * (1 + VAT_RATE), plan.billBasedTiers);
+    // Estimate the tier from a full month when the imported statement is partial.
+    const estimatedMonthBill = monthBill * (1 + VAT_RATE) * daysInMonth / (lastDay - firstDay + 1);
+    const discount = getDiscountForBillAmount(estimatedMonthBill, plan.billBasedTiers);
 
     if (discount > 0) {
       totalDiscountedKwh += monthKwh;
@@ -208,6 +238,11 @@ function calculatePlanResult(
   };
 }
 
+function comparePlanResults(a: PlanResult, b: PlanResult): number {
+  return Number(Boolean(a.plan.creditOnly)) - Number(Boolean(b.plan.creditOnly))
+    || b.savings - a.savings;
+}
+
 export function calculateAllPlans(usageData: ParsedUsageData): PlanResult[] {
   const monthCount = new Set(usageData.records.map((record) => monthKey(record.date))).size;
   const excludedDates = getExcludedDates(usageData.records);
@@ -216,7 +251,7 @@ export function calculateAllPlans(usageData: ParsedUsageData): PlanResult[] {
   );
 
   // Sort by savings (highest first)
-  results.sort((a, b) => b.savings - a.savings);
+  results.sort(comparePlanResults);
 
   return results;
 }
@@ -230,11 +265,6 @@ export function extrapolateToAnnual(
   const coveredDays = Math.max(1, Math.round(
     (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
   ) + 1);
-
-  // If we have a full year or more, no need to extrapolate
-  if (coveredDays >= 365) {
-    return results;
-  }
 
   const multiplier = 365 / coveredDays;
 
@@ -281,7 +311,7 @@ export function extrapolateToAnnual(
         regularCost: result.breakdown.regularCost * multiplier,
       },
     };
-  }).sort((a, b) => b.savings - a.savings);
+  }).sort(comparePlanResults);
 }
 
 // Get usage breakdown by time period for charts

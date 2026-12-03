@@ -342,9 +342,10 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'חיות לילה',
     requiresSmartMeter: true,
     discountWindows: [
-      { days: WEEKDAYS, startHour: 23, endHour: 7, discount: 0.20 },
+      { days: WEEKDAYS, startHour: 23, endHour: 7, discount: 0.20, excludeOutsideDays: true },
     ],
     defaultDiscount: 0,
+    conditions: ['Written terms exclude Friday and Saturday usage.'],
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 23:00-7:00'],
     sourceUrl: 'https://u.partner.co.il/media/3u5o141e/terms-night.pdf',
     lastUpdated: PLANS_LAST_UPDATED,
@@ -432,7 +433,7 @@ export const electricityPlans: ElectricityPlan[] = [
     },
     conditionsHebrew: [
       '6% בסיס, 7% ללקוחות גז זכאים',
-      'יש לאמת זכאות עם סוג המונה מול הספק',
+      'מתאים גם למונה בסיסי',
       'הנחה בכל שעות היממה',
     ],
     sourceUrl: 'https://lp.amisragas.co.il/electric/taknon_3.pdf',

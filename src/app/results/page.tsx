@@ -98,10 +98,10 @@ export default function ResultsPage() {
     return date.toLocaleDateString(language === 'he' ? 'he-IL' : 'en-US');
   };
 
-  const daysDiff = Math.ceil(
+  const daysDiff = Math.round(
     (usageData.endDate.getTime() - usageData.startDate.getTime()) /
       (1000 * 60 * 60 * 24)
-  );
+  ) + 1;
 
   // Filter out IEC baseline and apply provider filter (empty = show all)
   const filteredResults = results.filter(
@@ -342,13 +342,13 @@ export default function ResultsPage() {
                     </span>
                   </TabsTrigger>
                   <TabsTrigger value="fixed">
-                    {language === 'he' ? 'הנחה קבועה' : 'Fixed Discount'}
+                    {language === 'he' ? 'מונה בסיסי' : 'Basic Meter'}
                     <span className="ms-1.5 rounded-full bg-muted px-2 py-0.5 text-xs">
                       {fixedPlans.length}
                     </span>
                   </TabsTrigger>
                   <TabsTrigger value="tou">
-                    {language === 'he' ? 'תעריף משתנה' : 'Time-of-Use'}
+                    {language === 'he' ? 'דורש מונה חכם' : 'Smart Meter Required'}
                     <span className="ms-1.5 rounded-full bg-muted px-2 py-0.5 text-xs">
                       {timeOfUsePlans.length}
                     </span>
@@ -397,8 +397,8 @@ export default function ResultsPage() {
                     <Card className="p-8 text-center">
                       <p className="text-muted-foreground">
                         {language === 'he'
-                          ? 'אין תוכניות תעריף משתנה זמינות'
-                          : 'No time-of-use plans available'}
+                          ? 'אין תוכניות למונה חכם זמינות'
+                          : 'No smart-meter plans available'}
                       </p>
                     </Card>
                   )}

@@ -36,6 +36,9 @@ test('weekday overnight discounts follow the start day through midnight', () => 
   const samples = [sundayMorning, thursdayNight, fridayMorning, fridayAtEnd];
   near(planResult('super-power-night-plus', samples).savings, 2 * grossRate * 0.21);
   near(planResult('cellcom-night', samples).savings, 3 * grossRate * 0.15);
+  near(planResult('hot-night', samples).savings, 2 * grossRate * 0.20);
+  near(planResult('bezeq-night', samples).savings, 2 * grossRate * 0.20);
+  near(planResult('partner-night', samples).savings, grossRate * 0.20);
 });
 
 test('Bezeq skips an eve and holiday, while normal weekdays retain the discount', () => {
@@ -62,7 +65,10 @@ test('Yellow caps each month, subtracts supplier fees, and keeps credit off the 
 });
 
 test('Small Bill tiers use VAT-inclusive monthly energy charges', () => {
-  const result = planResult('cellcom-variable', [record('2026-11-01', '12:00', 201 / grossRate)]);
+  const result = planResult('cellcom-variable', [
+    record('2026-11-01', '12:00', 201 / grossRate),
+    record('2026-11-30', '12:00', 0),
+  ]);
   near(result.savings, 201 * 0.06);
 });
 
@@ -73,4 +79,24 @@ test('verified day rates, weekday rate, and first-year flat rate affect estimate
   near(planResult('cellcom-day', morning).savings, grossRate * 0.20);
   const weekend = [record('2026-12-04', '12:00')];
   near(planResult('cellcom-weekday', weekend).savings, 0);
+});
+
+test('a year spanning thirteen calendar months has twelve fees and at most twelve credits', () => {
+  const samples = Array.from({ length: 365 }, (_, index) => ({
+    date: new Date(2025, 11, 3 + index),
+    time: '12:00',
+    kwhUsage: 100,
+  }));
+  const result = planResult('pazgas-yellow', samples);
+  const [annual] = extrapolateToAnnual([result], samples[0].date, samples[364].date);
+  near(annual.supplierFees, 34.80);
+  near(annual.savings, 600 - 34.80);
+});
+
+test('a short sample does not automatically get the lowest-bill tier', () => {
+  const result = planResult('cellcom-variable', [
+    record('2026-11-26', '12:00', 55 / grossRate),
+    record('2026-11-30', '12:00', 0),
+  ]);
+  near(result.savings, 55 * 0.05);
 });
