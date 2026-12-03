@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Language, ParsedUsageData, PlanResult } from '@/types';
+import { calculateAllPlans, extrapolateToAnnual } from '@/lib/calculator';
 
 const STORAGE_KEY = 'iec-plan-optimizer-data';
 
@@ -168,15 +169,19 @@ export const useAppStore = create<AppStore>()(
             const parsed = JSON.parse(str) as { state: PersistedState };
             const { serializedUsageData, storedDataDate, language, results } = parsed.state;
 
+            const usageData = serializedUsageData ? deserializeUsageData(serializedUsageData) : null;
+            // Restore the open comparison using the current catalog and calculator.
+            const currentResults = results && usageData
+              ? extrapolateToAnnual(calculateAllPlans(usageData), usageData.startDate, usageData.endDate)
+              : null;
+
             return {
               state: {
                 language,
-                usageData: serializedUsageData
-                  ? deserializeUsageData(serializedUsageData)
-                  : null,
+                usageData,
                 hasStoredData: !!serializedUsageData,
                 storedDataDate,
-                results: results || null,
+                results: currentResults,
               },
             };
           } catch {

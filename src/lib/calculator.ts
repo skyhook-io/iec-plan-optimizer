@@ -7,43 +7,48 @@ import type {
 } from '@/types';
 import { electricityPlans, IEC_BASE_RATE, VAT_RATE } from '@/data/plans';
 
-/**
- * Check if a usage record falls within a discount window
- */
+const hebrewCalendar = new Intl.DateTimeFormat('en-u-ca-hebrew', { month: 'long', day: 'numeric' });
+const holidayDates = new Set([
+  '29 Elul', '1 Tishri', '2 Tishri', '9 Tishri', '10 Tishri',
+  '14 Tishri', '15 Tishri', '21 Tishri', '22 Tishri',
+  '14 Nisan', '15 Nisan', '20 Nisan', '21 Nisan', '5 Sivan', '6 Sivan',
+]);
+
+function getExcludedDates(records: UsageRecord[]): Set<number> {
+  const dates = new Set(records.map((record) => record.date.getTime()));
+  return new Set(Array.from(dates).filter((date) => {
+    const parts = hebrewCalendar.formatToParts(date);
+    const day = parts.find((part) => part.type === 'day')?.value;
+    const month = parts.find((part) => part.type === 'month')?.value;
+    return holidayDates.has(`${day} ${month}`);
+  }));
+}
+
 function getDiscountForRecord(
   record: UsageRecord,
-  plan: ElectricityPlan
+  plan: ElectricityPlan,
+  excludedDates: Set<number>
 ): number {
-  const hour = parseInt(record.time.split(':')[0], 10);
-  const dayOfWeek = record.date.getDay() as DayOfWeek;
+  if (plan.excludesHolidays && excludedDates.has(record.date.getTime())) return 0;
+  const hour = Number.parseInt(record.time, 10);
+  return getWindowDiscount(plan, hour, record.date.getDay() as DayOfWeek);
+}
 
-  // Check each discount window
+function getWindowDiscount(plan: ElectricityPlan, hour: number, day: DayOfWeek): number {
   for (const window of plan.discountWindows) {
-    // Check if the day matches
-    if (!window.days.includes(dayOfWeek)) {
-      continue;
-    }
-
-    // Check if the hour matches
-    // Handle overnight windows (e.g., 23:00 - 07:00)
-    if (window.startHour > window.endHour) {
-      // Overnight: e.g., 23-7 means 23,0,1,2,3,4,5,6
-      if (hour >= window.startHour || hour < window.endHour) {
-        return window.discount;
-      }
-    } else if (window.startHour === 0 && window.endHour === 24) {
-      // All day
+    const overnight = window.startHour > window.endHour;
+    const afterMidnight = overnight && hour < window.endHour;
+    const startDay = afterMidnight ? ((day + 6) % 7) as DayOfWeek : day;
+    if (window.days.includes(startDay) &&
+      (afterMidnight || (hour >= window.startHour && (overnight || hour < window.endHour)))) {
       return window.discount;
-    } else {
-      // Normal window: e.g., 7-17
-      if (hour >= window.startHour && hour < window.endHour) {
-        return window.discount;
-      }
     }
   }
-
-  // No window matched, use default discount
   return plan.defaultDiscount;
+}
+
+function monthKey(date: Date): string {
+  return `${date.getFullYear()}-${date.getMonth()}`;
 }
 
 interface UsageBreakdown {
@@ -51,6 +56,7 @@ interface UsageBreakdown {
   discountedSavings: number;
   regularKwh: number;
   totalKwh: number;
+  monthlySavings?: Map<string, number>;
 }
 
 /**
@@ -85,7 +91,7 @@ function calculateBillBasedBreakdown(
   // Group records by month (year-month key)
   const monthlyUsage: Map<string, UsageRecord[]> = new Map();
   for (const record of records) {
-    const key = `${record.date.getFullYear()}-${record.date.getMonth()}`;
+    const key = monthKey(record.date);
     const existing = monthlyUsage.get(key) || [];
     existing.push(record);
     monthlyUsage.set(key, existing);
@@ -102,7 +108,7 @@ function calculateBillBasedBreakdown(
     totalKwh += monthKwh;
 
     // Get discount for this month's bill amount
-    const discount = getDiscountForBillAmount(monthBill, plan.billBasedTiers);
+    const discount = getDiscountForBillAmount(monthBill * (1 + VAT_RATE), plan.billBasedTiers);
 
     if (discount > 0) {
       totalDiscountedKwh += monthKwh;
@@ -120,7 +126,8 @@ function calculateBillBasedBreakdown(
 
 function calculateUsageBreakdown(
   records: UsageRecord[],
-  plan: ElectricityPlan
+  plan: ElectricityPlan,
+  excludedDates = new Set<number>()
 ): UsageBreakdown {
   // Use bill-based calculation if plan has tiered discounts
   if (plan.billBasedTiers && plan.billBasedTiers.length > 0) {
@@ -130,14 +137,20 @@ function calculateUsageBreakdown(
   let discountedKwh = 0;
   let discountedSavings = 0;
   let regularKwh = 0;
+  const monthlySavings = plan.maxMonthlySavings ? new Map<string, number>() : undefined;
 
   for (const record of records) {
-    const discount = getDiscountForRecord(record, plan);
+    const discount = getDiscountForRecord(record, plan, excludedDates);
     const cost = record.kwhUsage * IEC_BASE_RATE;
 
     if (discount > 0) {
       discountedKwh += record.kwhUsage;
-      discountedSavings += cost * discount;
+      const saving = cost * discount;
+      discountedSavings += saving;
+      if (monthlySavings) {
+        const key = monthKey(record.date);
+        monthlySavings.set(key, (monthlySavings.get(key) ?? 0) + saving);
+      }
     } else {
       regularKwh += record.kwhUsage;
     }
@@ -148,6 +161,7 @@ function calculateUsageBreakdown(
     discountedSavings,
     regularKwh,
     totalKwh: discountedKwh + regularKwh,
+    monthlySavings,
   };
 }
 
@@ -155,28 +169,23 @@ function calculatePlanResult(
   plan: ElectricityPlan,
   records: UsageRecord[],
   totalKwh: number,
-  numMonths: number = 12
+  numMonths: number,
+  excludedDates: Set<number>
 ): PlanResult {
-  const breakdown = calculateUsageBreakdown(records, plan);
+  const breakdown = calculateUsageBreakdown(records, plan, excludedDates);
   const vatMultiplier = 1 + VAT_RATE;
-
-  // All costs include VAT (18%)
   const baselineCost = totalKwh * IEC_BASE_RATE * vatMultiplier;
-  let savings = breakdown.discountedSavings * vatMultiplier;
-  let savingsCapped = false;
-  let uncappedSavings: number | undefined;
-
-  // Apply monthly savings cap if plan has one (caps are typically advertised including VAT)
-  if (plan.maxMonthlySavings) {
-    const maxTotalSavings = plan.maxMonthlySavings * numMonths;
-    if (savings > maxTotalSavings) {
-      uncappedSavings = savings;
-      savings = maxTotalSavings;
-      savingsCapped = true;
-    }
-  }
-
-  const discountedCost = baselineCost - savings;
+  const grossBenefit = breakdown.discountedSavings * vatMultiplier;
+  const cap = plan.maxMonthlySavings;
+  const benefit = cap === undefined || !breakdown.monthlySavings
+    ? grossBenefit
+    : Array.from(breakdown.monthlySavings.values()).reduce(
+        (total, month) => total + Math.min(month * vatMultiplier, cap), 0);
+  const fees = (plan.monthlyFee ?? 0) * numMonths;
+  const savings = benefit - fees;
+  const savingsCapped = benefit < grossBenefit - 1e-8;
+  const uncappedSavings = savingsCapped ? grossBenefit - fees : undefined;
+  const discountedCost = baselineCost + fees - (plan.creditOnly ? 0 : benefit);
   const savingsPercent = baselineCost > 0 ? (savings / baselineCost) * 100 : 0;
 
   return {
@@ -188,10 +197,11 @@ function calculatePlanResult(
     savingsPercent,
     savingsCapped,
     uncappedSavings,
+    supplierFees: fees,
     breakdown: {
       discountedUsageKwh: breakdown.discountedKwh,
-      discountedCost: (breakdown.discountedKwh * IEC_BASE_RATE - breakdown.discountedSavings) * vatMultiplier,
-      discountedSavings: breakdown.discountedSavings * vatMultiplier,
+      discountedCost: breakdown.discountedKwh * IEC_BASE_RATE * vatMultiplier - (plan.creditOnly ? 0 : benefit),
+      discountedSavings: benefit,
       regularUsageKwh: breakdown.regularKwh,
       regularCost: breakdown.regularKwh * IEC_BASE_RATE * vatMultiplier,
     },
@@ -199,17 +209,10 @@ function calculatePlanResult(
 }
 
 export function calculateAllPlans(usageData: ParsedUsageData): PlanResult[] {
-  // Calculate number of months in the data period
-  // Use days/30.44 (average days per month) and round to nearest integer
-  // Cap at 12 months for annual calculations
-  const daysDiff = Math.ceil(
-    (usageData.endDate.getTime() - usageData.startDate.getTime()) / (1000 * 60 * 60 * 24)
-  );
-  const numMonths = Math.min(12, Math.max(1, Math.round(daysDiff / 30.44)));
-
-  // Calculate result for each plan
+  const monthCount = new Set(usageData.records.map((record) => monthKey(record.date))).size;
+  const excludedDates = getExcludedDates(usageData.records);
   const results = electricityPlans.map((plan) =>
-    calculatePlanResult(plan, usageData.records, usageData.totalKwh, numMonths)
+    calculatePlanResult(plan, usageData.records, usageData.totalKwh, monthCount, excludedDates)
   );
 
   // Sort by savings (highest first)
@@ -224,30 +227,33 @@ export function extrapolateToAnnual(
   startDate: Date,
   endDate: Date
 ): PlanResult[] {
-  const daysDiff = Math.ceil(
+  const coveredDays = Math.max(1, Math.round(
     (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
-  );
+  ) + 1);
 
   // If we have a full year or more, no need to extrapolate
-  if (daysDiff >= 365) {
+  if (coveredDays >= 365) {
     return results;
   }
 
-  const multiplier = 365 / daysDiff;
+  const multiplier = 365 / coveredDays;
 
   return results.map((result) => {
-    let extrapolatedSavings = result.savings * multiplier;
+    const annualFees = (result.plan.monthlyFee ?? 0) * 12;
+    let extrapolatedSavings = (result.savings + result.supplierFees) * multiplier - annualFees;
     let savingsCapped = result.savingsCapped;
-    let uncappedSavings = result.uncappedSavings ? result.uncappedSavings * multiplier : undefined;
+    let uncappedSavings = result.uncappedSavings === undefined
+      ? undefined : (result.uncappedSavings + result.supplierFees) * multiplier - annualFees;
 
     // Re-apply annual cap after extrapolation (12 months)
     if (result.plan.maxMonthlySavings) {
       const maxAnnualSavings = result.plan.maxMonthlySavings * 12;
-      if (extrapolatedSavings > maxAnnualSavings) {
+      const annualNetCap = maxAnnualSavings - annualFees;
+      if (extrapolatedSavings > annualNetCap) {
         if (!savingsCapped) {
           uncappedSavings = extrapolatedSavings;
         }
-        extrapolatedSavings = maxAnnualSavings;
+        extrapolatedSavings = annualNetCap;
         savingsCapped = true;
       }
     }
@@ -258,20 +264,24 @@ export function extrapolateToAnnual(
       ...result,
       totalUsageKwh: result.totalUsageKwh * multiplier,
       baselineCost: extrapolatedBaselineCost,
-      discountedCost: extrapolatedBaselineCost - extrapolatedSavings,
+      discountedCost: result.plan.creditOnly
+        ? extrapolatedBaselineCost + annualFees
+        : extrapolatedBaselineCost - extrapolatedSavings,
       savings: extrapolatedSavings,
       savingsPercent: extrapolatedBaselineCost > 0 ? (extrapolatedSavings / extrapolatedBaselineCost) * 100 : 0,
       savingsCapped,
       uncappedSavings,
+      supplierFees: annualFees,
       breakdown: {
         discountedUsageKwh: result.breakdown.discountedUsageKwh * multiplier,
-        discountedCost: result.breakdown.discountedCost * multiplier,
-        discountedSavings: result.breakdown.discountedSavings * multiplier,
+        discountedCost: result.breakdown.discountedUsageKwh * IEC_BASE_RATE * (1 + VAT_RATE) * multiplier
+          - (result.plan.creditOnly ? 0 : extrapolatedSavings + annualFees),
+        discountedSavings: extrapolatedSavings + annualFees,
         regularUsageKwh: result.breakdown.regularUsageKwh * multiplier,
         regularCost: result.breakdown.regularCost * multiplier,
       },
     };
-  });
+  }).sort((a, b) => b.savings - a.savings);
 }
 
 // Get usage breakdown by time period for charts
@@ -300,7 +310,9 @@ export function getUsageBreakdownForCharts(
     };
   }
 
-  const breakdown = calculateUsageBreakdown(usageData.records, targetPlan);
+  const excludedDates = targetPlan.excludesHolidays
+    ? getExcludedDates(usageData.records) : undefined;
+  const breakdown = calculateUsageBreakdown(usageData.records, targetPlan, excludedDates);
 
   return {
     discountedKwh: breakdown.discountedKwh,
@@ -373,35 +385,8 @@ export function getHourlyUsageProfile(
       const slotData = slotTotals.get(time);
       const avgKwh = slotData ? slotData.total / slotData.count : 0;
 
-      // Calculate discount for this hour (using weekday as reference - days 0-4)
-      let discount = 0;
-      if (plan) {
-        for (const window of plan.discountWindows) {
-          // Check if this applies to weekdays (most common case)
-          const appliesToWeekday = window.days.some(d => d >= 0 && d <= 4);
-          if (!appliesToWeekday) continue;
-
-          if (window.startHour > window.endHour) {
-            // Overnight window
-            if (hour >= window.startHour || hour < window.endHour) {
-              discount = window.discount;
-              break;
-            }
-          } else if (window.startHour === 0 && window.endHour === 24) {
-            // All day
-            discount = window.discount;
-            break;
-          } else {
-            if (hour >= window.startHour && hour < window.endHour) {
-              discount = window.discount;
-              break;
-            }
-          }
-        }
-        if (discount === 0) {
-          discount = plan.defaultDiscount;
-        }
-      }
+      // Monday is the chart's representative weekday, including Sunday night.
+      const discount = plan ? getWindowDiscount(plan, hour, 1) : 0;
 
       result.push({
         time,

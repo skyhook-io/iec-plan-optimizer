@@ -9,7 +9,6 @@ export const VAT_RATE = 0.18;
 
 // Last updated timestamp for plans data
 export const PLANS_LAST_UPDATED = '2026-12-03';
-const PREVIOUS_PLAN_REVIEW = '2026-01-12';
 
 // Helper for weekdays (Sunday=0 to Thursday=4)
 const WEEKDAYS: DayOfWeek[] = [0, 1, 2, 3, 4]; // Sun-Thu
@@ -80,21 +79,6 @@ export const electricityPlans: ElectricityPlan[] = [
     sourceUrl: 'https://super-power.co.il/',
     lastUpdated: PLANS_LAST_UPDATED,
   },
-  {
-    id: 'super-power-green',
-    provider: 'Super Power',
-    providerHebrew: 'סופר פאוור',
-    planName: 'GREEN Plan',
-    planNameHebrew: 'מסלול GREEN',
-    requiresSmartMeter: false,
-    discountWindows: [
-      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.035 },
-    ],
-    defaultDiscount: 0.035,
-    conditionsHebrew: ['100% חשמל ירוק מאנרגיה סולארית', 'הנחה בכל ימות השבוע'],
-    sourceUrl: 'https://super-power.co.il/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
-  },
 
   // ===========================================
   // Pazgas (פזגז חשמל)
@@ -107,10 +91,12 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'הנחה 24/7',
     requiresSmartMeter: false,
     discountWindows: [
-      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.05 },
+      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.06 },
     ],
-    defaultDiscount: 0.05,
-    conditionsHebrew: ['ללא צורך במונה חכם', 'הנחה קבועה בכל שעות היממה'],
+    defaultDiscount: 0.06,
+    monthlyFee: 2.90,
+    conditions: ['₪2.90 monthly operating fee'],
+    conditionsHebrew: ['ללא צורך במונה חכם', 'הנחה קבועה בכל שעות היממה', 'דמי תפעול של 2.90 ₪ בחודש'],
     sourceUrl: 'https://www.pazgas.co.il/he/electricity/',
     lastUpdated: PLANS_LAST_UPDATED,
   },
@@ -125,6 +111,8 @@ export const electricityPlans: ElectricityPlan[] = [
       { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.10 },
     ],
     defaultDiscount: 0.10,
+    creditOnly: true,
+    monthlyFee: 2.90,
     maxMonthlySavings: 50, // Capped at 50 NIS/month
     requiresMembership: {
       type: 'app',
@@ -132,12 +120,14 @@ export const electricityPlans: ElectricityPlan[] = [
       descriptionEnglish: 'Requires Yellow app registration',
     },
     conditions: [
-      'Max 50 NIS/month (600 NIS/year)',
+      'Up to 10% in Yellow app credit, capped at ₪50 each month',
+      '₪2.90 monthly operating fee',
       'Requires Yellow app registration',
       'No smart meter required',
     ],
     conditionsHebrew: [
-      'עד 50 ש"ח בחודש / 600 ש"ח בשנה',
+      'עד 10% צבירה באפליקציית Yellow ועד 50 ₪ בחודש',
+      'דמי תפעול של 2.90 ₪ בחודש',
       'מותנה ברישום לאפליקציית yellow',
       'ללא צורך במונה חכם',
     ],
@@ -154,9 +144,10 @@ export const electricityPlans: ElectricityPlan[] = [
     providerHebrew: 'סלקום אנרג\'י',
     planName: 'Small Bill Big Discount',
     planNameHebrew: 'חשבון קטן הנחה גדולה',
-    requiresSmartMeter: false,
+    requiresSmartMeter: true,
     discountWindows: [], // Uses billBasedTiers instead
     defaultDiscount: 0, // Uses billBasedTiers instead
+    requiresMembership: { type: 'other', descriptionEnglish: 'Verify eligibility for the partner-club offer', descriptionHebrew: 'יש לאמת זכאות למסלול דרך מועדון השותפים' },
     billBasedTiers: [
       { maxBill: 149, discount: 0.10 }, // Up to 149 NIS: 10%
       { maxBill: 199, discount: 0.08 }, // Up to 199 NIS: 8%
@@ -176,10 +167,10 @@ export const electricityPlans: ElectricityPlan[] = [
       '150-199 ש"ח: 8%',
       '200-299 ש"ח: 6%',
       '300+ ש"ח: 5%',
-      'ללא צורך במונה חכם',
+      'נדרש מונה רציף',
     ],
-    sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    sourceUrl: 'https://sales.cellcom.co.il/energy/club_energy_lubinski/',
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
     id: 'cellcom-day',
@@ -189,12 +180,12 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'חוסכים ביום',
     requiresSmartMeter: true,
     discountWindows: [
-      { days: WEEKDAYS, startHour: 7, endHour: 17, discount: 0.15 },
+      { days: WEEKDAYS, startHour: 7, endHour: 17, discount: 0.20 },
     ],
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 7:00-17:00'],
     sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
     id: 'cellcom-family',
@@ -209,7 +200,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 14:00-20:00'],
     sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
     id: 'cellcom-night',
@@ -219,27 +210,28 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'חוסכים בלילה',
     requiresSmartMeter: true,
     discountWindows: [
-      { days: WEEKDAYS, startHour: 23, endHour: 7, discount: 0.20 },
+      { days: ALL_DAYS, startHour: 23, endHour: 7, discount: 0.15 },
     ],
     defaultDiscount: 0,
-    conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 23:00-7:00'],
+    conditionsHebrew: ['נדרש מונה חכם', 'הנחה בכל ימות השבוע בין 23:00-7:00'],
     sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
-    id: 'cellcom-fixed',
+    id: 'cellcom-weekday',
     provider: 'Cellcom Energy',
-    providerHebrew: 'סלקום אנרג\'י',
-    planName: 'Fixed Savings',
-    planNameHebrew: 'חוסכים קבוע',
+    providerHebrew: 'סלקום אנרג׳י',
+    planName: 'Weekday Savings',
+    planNameHebrew: 'חסכון משתלם',
     requiresSmartMeter: false,
     discountWindows: [
-      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.055 }, // 5% year 1, 6% year 2+
+      { days: WEEKDAYS, startHour: 0, endHour: 24, discount: 0.075 },
     ],
-    defaultDiscount: 0.055,
-    conditionsHebrew: ['5% בשנה הראשונה, 6% בשנה השנייה+', 'ללא צורך במונה חכם'],
-    sourceUrl: 'https://cellcom.co.il/production/Private/1/energy3/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    defaultDiscount: 0,
+    conditions: ['7.5% Sunday–Thursday, all day'],
+    conditionsHebrew: ['7.5% בימים א-ה, בכל שעות היממה'],
+    sourceUrl: 'https://contentepi.cellcom.co.il/globalassets/pdf/7/-/abff--.pdf',
+    lastUpdated: PLANS_LAST_UPDATED,
   },
 
   // ===========================================
@@ -253,30 +245,29 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'חוסכים קבוע',
     requiresSmartMeter: false,
     discountWindows: [
-      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.06 },
+      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.05 },
     ],
-    defaultDiscount: 0.06,
+    defaultDiscount: 0.05,
     discountRange: {
       min: 0.05,
-      max: 0.07,
+      max: 0.06,
       minLabelHebrew: 'לקוחות חדשים',
       minLabelEnglish: 'New customers',
-      maxLabelHebrew: 'ללקוחות HOT/NEXT/הוט מובייל',
-      maxLabelEnglish: 'HOT/NEXT/Hot Mobile customers',
+      maxLabelHebrew: 'ללקוחות HOT או NEXT TV',
+      maxLabelEnglish: 'HOT or NEXT TV customers',
     },
-    maxMonthlySavings: 100,
     requiresMembership: {
       type: 'tv',
-      descriptionHebrew: 'הנחה גבוהה יותר ללקוחות HOT/NEXT/הוט מובייל',
-      descriptionEnglish: 'Higher discount for HOT/NEXT/Hot Mobile customers',
+      descriptionHebrew: 'הנחה גבוהה יותר ללקוחות HOT או NEXT TV',
+      descriptionEnglish: 'Higher discount for HOT or NEXT TV customers',
     },
+    conditions: ['5% for electricity-only customers, 6% for HOT or NEXT TV customers'],
     conditionsHebrew: [
-      '5% לכולם, 7% ללקוחות HOT/NEXT/הוט מובייל',
-      'עד 100 ש"ח בחודש',
+      '5% ללא חבילת תקשורת, 6% ללקוחות HOT או NEXT TV',
       'ללא צורך במונה חכם',
     ],
-    sourceUrl: 'https://www.hot.net.il/heb/hotenergy/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    sourceUrl: 'https://www.hot.net.il/media/ehdhftdj/taknon-hot-energy-nov-2026.pdf',
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
     id: 'hot-day',
@@ -290,8 +281,8 @@ export const electricityPlans: ElectricityPlan[] = [
     ],
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 7:00-17:00'],
-    sourceUrl: 'https://www.hot.net.il/heb/hotenergy/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    sourceUrl: 'https://www.hot.net.il/media/ehdhftdj/taknon-hot-energy-nov-2026.pdf',
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
     id: 'hot-night',
@@ -305,8 +296,8 @@ export const electricityPlans: ElectricityPlan[] = [
     ],
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 23:00-7:00'],
-    sourceUrl: 'https://www.hot.net.il/heb/hotenergy/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    sourceUrl: 'https://www.hot.net.il/media/ehdhftdj/taknon-hot-energy-nov-2026.pdf',
+    lastUpdated: PLANS_LAST_UPDATED,
   },
 
   // ===========================================
@@ -320,12 +311,13 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'הנחה קבועה כל היום',
     requiresSmartMeter: false,
     discountWindows: [
-      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.06 }, // 5%→6%→7% avg
+      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.05 }, // First-year rate
     ],
-    defaultDiscount: 0.06,
+    defaultDiscount: 0.05,
+    conditions: ['5% in year one, 6% in year two, 7% in year three. Estimate uses year one.'],
     conditionsHebrew: ['5% שנה 1, 6% שנה 2, 7% שנה 3', 'ללא צורך במונה חכם'],
     sourceUrl: 'https://www.partner.co.il/n/partnerpower',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
     id: 'partner-day',
@@ -335,12 +327,12 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'עובדים מהבית',
     requiresSmartMeter: true,
     discountWindows: [
-      { days: WEEKDAYS, startHour: 7, endHour: 17, discount: 0.15 },
+      { days: WEEKDAYS, startHour: 8, endHour: 17, discount: 0.15 },
     ],
     defaultDiscount: 0,
-    conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 7:00-17:00'],
-    sourceUrl: 'https://www.partner.co.il/n/partnerpower',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 8:00-17:00'],
+    sourceUrl: 'https://u.partner.co.il/media/gzqf0biq/terms-working-from-home.pdf',
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
     id: 'partner-night',
@@ -354,8 +346,8 @@ export const electricityPlans: ElectricityPlan[] = [
     ],
     defaultDiscount: 0,
     conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 23:00-7:00'],
-    sourceUrl: 'https://www.partner.co.il/n/partnerpower',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    sourceUrl: 'https://u.partner.co.il/media/3u5o141e/terms-night.pdf',
+    lastUpdated: PLANS_LAST_UPDATED,
   },
 
   // ===========================================
@@ -374,7 +366,7 @@ export const electricityPlans: ElectricityPlan[] = [
     defaultDiscount: 0.06,
     conditionsHebrew: ['ללא צורך במונה חכם', 'הנחה בכל שעות היממה'],
     sourceUrl: 'https://www.bezeq.co.il/benergy/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
     id: 'bezeq-day',
@@ -387,9 +379,11 @@ export const electricityPlans: ElectricityPlan[] = [
       { days: WEEKDAYS, startHour: 7, endHour: 17, discount: 0.15 },
     ],
     defaultDiscount: 0,
-    conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 7:00-17:00'],
+    excludesHolidays: true,
+    conditions: ['Holiday and holiday-eve exclusions apply'],
+    conditionsHebrew: ['נדרש מונה חכם', 'לא כולל חגים וערבי חג', 'הנחה בימים א-ה בין 7:00-17:00'],
     sourceUrl: 'https://www.bezeq.co.il/benergy/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    lastUpdated: PLANS_LAST_UPDATED,
   },
   {
     id: 'bezeq-night',
@@ -402,9 +396,11 @@ export const electricityPlans: ElectricityPlan[] = [
       { days: WEEKDAYS, startHour: 23, endHour: 7, discount: 0.20 },
     ],
     defaultDiscount: 0,
-    conditionsHebrew: ['נדרש מונה חכם', 'הנחה בימים א-ה בין 23:00-7:00'],
+    excludesHolidays: true,
+    conditions: ['Holiday and holiday-eve exclusions apply'],
+    conditionsHebrew: ['נדרש מונה חכם', 'לא כולל חגים וערבי חג', 'הנחה בימים א-ה בין 23:00-7:00'],
     sourceUrl: 'https://www.bezeq.co.il/benergy/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    lastUpdated: PLANS_LAST_UPDATED,
   },
 
   // ===========================================
@@ -418,9 +414,9 @@ export const electricityPlans: ElectricityPlan[] = [
     planNameHebrew: 'חיסכון קבוע',
     requiresSmartMeter: false,
     discountWindows: [
-      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.065 }, // Average for ranking
+      { days: ALL_DAYS, startHour: 0, endHour: 24, discount: 0.06 }, // Base rate
     ],
-    defaultDiscount: 0.065,
+    defaultDiscount: 0.06,
     discountRange: {
       min: 0.06,
       max: 0.07,
@@ -435,12 +431,12 @@ export const electricityPlans: ElectricityPlan[] = [
       descriptionEnglish: 'Higher discount for existing gas customers',
     },
     conditionsHebrew: [
-      '6% ללקוחות חדשים, 7% ללקוחות גז קיימים',
-      'ללא צורך במונה חכם',
+      '6% בסיס, 7% ללקוחות גז זכאים',
+      'יש לאמת זכאות עם סוג המונה מול הספק',
       'הנחה בכל שעות היממה',
     ],
-    sourceUrl: 'https://www.amisragas.co.il/electricity/',
-    lastUpdated: PREVIOUS_PLAN_REVIEW,
+    sourceUrl: 'https://lp.amisragas.co.il/electric/taknon_3.pdf',
+    lastUpdated: PLANS_LAST_UPDATED,
   },
 
   // ===========================================

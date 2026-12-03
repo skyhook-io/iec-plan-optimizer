@@ -80,8 +80,11 @@ function TopPickCard({ result, index, language, isRtl, usageData }: TopPickCardP
   const planName = language === 'he' ? plan.planNameHebrew : plan.planName;
   const conditions = language === 'he' ? plan.conditionsHebrew : plan.conditions;
   const hasMembership = !!plan.requiresMembership;
-  const isTimeOfUse = plan.requiresSmartMeter;
+  const isTimeOfUse = plan.discountWindows.some((window) =>
+    window.days.length < 7 || window.startHour !== 0 || window.endHour !== 24
+  );
   const hasDiscountRange = !!plan.discountRange;
+  const hasBillBasedTiers = Boolean(plan.billBasedTiers?.length);
 
   // Calculate savings range for plans with discountRange
   const savingsRange = hasDiscountRange ? {
@@ -91,8 +94,10 @@ function TopPickCard({ result, index, language, isRtl, usageData }: TopPickCardP
 
   // Determine styling based on plan type
   const Icon = isTimeOfUse ? Clock : Zap;
-  const labelHe = isTimeOfUse ? 'תעריף משתנה' : 'הנחה קבועה';
-  const labelEn = isTimeOfUse ? 'Time-of-Use' : 'Fixed Discount';
+  let planTypeLabel = language === 'he' ? 'הנחה קבועה' : 'Fixed Discount';
+  if (isTimeOfUse) planTypeLabel = language === 'he' ? 'תעריף משתנה' : 'Time-of-Use';
+  if (hasBillBasedTiers) planTypeLabel = language === 'he' ? 'הנחה לפי סכום הצריכה' : 'Bill-Based Discount';
+  if (plan.creditOnly) planTypeLabel = language === 'he' ? 'צבירה באפליקציה' : 'App Credit';
   const colorClass = index === 0
     ? 'border-primary bg-primary/5 dark:bg-primary/10'
     : isTimeOfUse
@@ -115,7 +120,7 @@ function TopPickCard({ result, index, language, isRtl, usageData }: TopPickCardP
       return `${formatPercent(plan.discountRange.min * 100)}-${formatPercent(plan.discountRange.max * 100)}`;
     }
     const discount = plan.discountWindows[0]?.discount || plan.defaultDiscount;
-    return formatPercent(discount * 100);
+    return `${plan.creditOnly ? (language === 'he' ? 'עד ' : 'Up to ') : ''}${formatPercent(discount * 100)}`;
   };
 
   const usageProfileData = isTimeOfUse && usageData
@@ -152,7 +157,7 @@ function TopPickCard({ result, index, language, isRtl, usageData }: TopPickCardP
           <div className="flex items-center justify-between mb-3">
             <Badge className={cn('gap-1', badgeClass)}>
               <Icon className="h-3 w-3" />
-              {language === 'he' ? labelHe : labelEn}
+              {planTypeLabel}
             </Badge>
             <Badge variant="outline">
               {getDiscountDisplay()}
@@ -173,7 +178,9 @@ function TopPickCard({ result, index, language, isRtl, usageData }: TopPickCardP
             <div className="flex items-center gap-2">
               <TrendingDown className="h-4 w-4 text-green-600 dark:text-green-400" />
               <span className="text-sm font-medium text-green-700 dark:text-green-400">
-                {language === 'he' ? 'חיסכון שנתי משוער' : 'Est. Annual Savings'}
+                {plan.creditOnly
+                  ? (language === 'he' ? 'שווי צבירה נטו, עד' : 'Net app credit, up to')
+                  : (language === 'he' ? 'חיסכון שנתי משוער' : 'Est. Annual Savings')}
               </span>
             </div>
             <p className="text-2xl font-bold text-green-700 dark:text-green-400 mt-1">
@@ -184,7 +191,7 @@ function TopPickCard({ result, index, language, isRtl, usageData }: TopPickCardP
             <p className="text-xs text-green-600 dark:text-green-500">
               {hasDiscountRange
                 ? `${formatPercent(plan.discountRange!.min * 100)}-${formatPercent(plan.discountRange!.max * 100)}`
-                : formatPercent(savingsPercent)} {language === 'he' ? 'הנחה' : 'discount'}
+                : formatPercent(savingsPercent)} {plan.creditOnly ? (language === 'he' ? 'שווי נטו' : 'net value') : (language === 'he' ? 'הנחה' : 'discount')}
             </p>
           </div>
 
@@ -258,7 +265,7 @@ function TopPickCard({ result, index, language, isRtl, usageData }: TopPickCardP
           )}
 
           {/* Fixed plan info */}
-          {!isTimeOfUse && (
+          {!isTimeOfUse && !hasBillBasedTiers && !plan.creditOnly && (
             <>
               <Separator className="my-3" />
               <p className="text-xs text-muted-foreground mb-2">
