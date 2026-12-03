@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { I18nProvider } from '@/components/I18nProvider';
+import { PostHogProvider } from '@/components/PostHogProvider';
 import '../globals.css';
 
 const geistSans = Geist({
@@ -14,6 +15,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://hashmal.skyhook.io'),
+  alternates: {
+    canonical: '/en',
+    languages: { he: '/', en: '/en', 'x-default': '/' },
+  },
   title: 'Smart Electricity Plan Calculator | IEC Plan Optimizer',
   description:
     'Find the best electricity plan based on your actual smart meter usage. Upload your IEC data and get personalized recommendations.',
@@ -44,7 +50,9 @@ export default function EnglishLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <I18nProvider locale="en">{children}</I18nProvider>
+        <PostHogProvider>
+          <I18nProvider locale="en">{children}</I18nProvider>
+        </PostHogProvider>
       </body>
     </html>
   );
