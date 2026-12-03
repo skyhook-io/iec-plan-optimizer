@@ -35,7 +35,9 @@ export function PlanCard({ result, rank, isRecommended, usageData }: PlanCardPro
   const planName = language === 'he' ? plan.planNameHebrew : plan.planName;
   const conditions = language === 'he' ? plan.conditionsHebrew : plan.conditions;
 
-  const isTimeOfUse = plan.requiresSmartMeter;
+  const isTimeOfUse = plan.discountWindows.some((window) =>
+    window.days.length < 7 || window.startHour !== 0 || window.endHour !== 24
+  );
   const hasBillBasedTiers = plan.billBasedTiers && plan.billBasedTiers.length > 0;
   const hasMembership = !!plan.requiresMembership;
   const hasDiscountRange = !!plan.discountRange;
@@ -69,7 +71,7 @@ export function PlanCard({ result, rank, isRecommended, usageData }: PlanCardPro
       : hasDiscountRange
         ? `${formatPercent(plan.discountRange!.min * 100)}-${formatPercent(plan.discountRange!.max * 100)}`
         : mainDiscount
-          ? formatPercent(mainDiscount * 100)
+          ? `${plan.creditOnly ? (language === 'he' ? 'עד ' : 'Up to ') : ''}${formatPercent(mainDiscount * 100)}`
           : '0%';
 
   // Generate usage profile data for time-of-use plans
@@ -134,7 +136,7 @@ export function PlanCard({ result, rank, isRecommended, usageData }: PlanCardPro
           <div className="rounded-lg bg-green-50 p-4 dark:bg-green-950/30">
             <div className="flex items-center gap-2 text-green-700 dark:text-green-400">
               <TrendingDown className="h-5 w-5" />
-              <span className="text-sm font-medium">{t('annualSavings')}</span>
+              <span className="text-sm font-medium">{plan.creditOnly ? (language === 'he' ? 'שווי צבירה נטו, עד' : 'Net app credit, up to') : t('annualSavings')}</span>
             </div>
             <p className="mt-1 text-3xl font-bold text-green-700 dark:text-green-400">
               {savingsRange
@@ -144,7 +146,7 @@ export function PlanCard({ result, rank, isRecommended, usageData }: PlanCardPro
             <p className="text-sm text-green-600 dark:text-green-500">
               {hasDiscountRange
                 ? `${formatPercent(plan.discountRange!.min * 100)}-${formatPercent(plan.discountRange!.max * 100)}`
-                : formatPercent(savingsPercent)} {t('discount')}
+                : formatPercent(savingsPercent)} {plan.creditOnly ? (language === 'he' ? 'שווי נטו' : 'net value') : t('discount')}
             </p>
             {result.savingsCapped && (
               <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">

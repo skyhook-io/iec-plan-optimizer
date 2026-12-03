@@ -25,7 +25,7 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
   // Calculate yearly cost and potential savings
   const calculations = useMemo(() => {
     const vatMultiplier = 1 + VAT_RATE;
-    // User's monthly bill includes VAT
+    // Estimate from the charged energy component, including VAT.
     const yearlyCost = monthlyBill * 12;
     // Calculate kWh from pre-VAT cost
     const yearlyKwh = (yearlyCost / vatMultiplier) / IEC_BASE_RATE;
@@ -50,7 +50,9 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
           isTiered = true;
         } else {
           // Fixed discount plan
-          discount = plan.discountWindows[0]?.discount || plan.defaultDiscount;
+          const window = plan.discountWindows[0];
+          // Without interval readings, estimate the weekday share assuming even daily usage.
+          discount = window ? window.discount * window.days.length / 7 : plan.defaultDiscount;
           savings = yearlyCost * discount;
         }
 
@@ -75,6 +77,8 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
           }
         }
 
+        const yearlyFees = (plan.monthlyFee ?? 0) * 12;
+        savings -= yearlyFees;
         return {
           plan,
           discount,
@@ -83,14 +87,13 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
           isTiered,
           minSavings,
           maxSavings,
-          newYearlyCost: yearlyCost - savings,
         };
       })
       .sort((a, b) => b.savings - a.savings);
 
     // Get best time-of-use plan for "what if" calculation
     const touPlans = electricityPlans
-      .filter((p) => p.requiresSmartMeter)
+      .filter((p) => p.requiresSmartMeter && p.discountWindows.length > 0)
       .map((plan) => {
         // Find the best discount window
         const maxDiscount = Math.max(...plan.discountWindows.map((w) => w.discount));
@@ -108,7 +111,11 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
       .sort((a, b) => b.savings - a.savings);
 
     const bestTouPlan = touPlans[0];
-    const bestFixedPlan = fixedPlans[0];
+    const bestFixedPlan = fixedPlans.find((item) => !item.plan.creditOnly);
+    const displayedPlans = [
+      ...fixedPlans.filter((item) => !item.plan.creditOnly).slice(0, 5),
+      ...fixedPlans.filter((item) => item.plan.creditOnly),
+    ];
 
     // ROI calculation for smart meter
     const additionalSavingsWithSmartMeter = bestTouPlan
@@ -122,7 +129,7 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
     return {
       yearlyCost,
       yearlyKwh,
-      fixedPlans,
+      displayedPlans,
       bestTouPlan,
       bestFixedPlan,
       additionalSavingsWithSmartMeter,
@@ -137,14 +144,14 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Calculator className="h-5 w-5" />
-            {language === 'he' ? 'החשבון החודשי שלי' : 'My Monthly Bill'}
+            {language === 'he' ? 'עלות צריכת החשמל החודשית' : 'Monthly electricity usage charge'}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="text-center">
             <span className="text-4xl font-bold">{formatNIS(monthlyBill)}</span>
             <p className="text-sm text-muted-foreground mt-1">
-              {language === 'he' ? 'לחודש' : 'per month'}
+              {language === 'he' ? 'כולל מע״מ, ללא תשלומים קבועים' : 'Including VAT, excluding fixed charges'}
             </p>
           </div>
 
@@ -176,16 +183,16 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Zap className="h-5 w-5" />
-            {language === 'he' ? 'תוכניות הנחה קבועה' : 'Fixed Discount Plans'}
+            {language === 'he' ? 'תוכניות למונה בסיסי' : 'Plans for basic meters'}
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             {language === 'he'
-              ? 'לא דורשות מונה חכם - הנחה על כל הצריכה'
-              : "No smart meter required - discount on all usage"}
+              ? 'אפשר להשוות הנחות וצבירה גם עם מונה בסיסי'
+              : "Compare bill discounts and app credit with a basic meter"}
           </p>
         </CardHeader>
         <CardContent className="space-y-3">
-          {calculations.fixedPlans.slice(0, 5).map((item, index) => (
+          {calculations.displayedPlans.map((item, index) => (
             <motion.div
               key={item.plan.id}
               initial={{ opacity: 0, y: 10 }}
@@ -221,12 +228,14 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
                 <Badge variant={index === 0 ? 'default' : 'secondary'}>
                   {item.plan.discountRange
                     ? `${formatPercent(item.plan.discountRange.min * 100)}-${formatPercent(item.plan.discountRange.max * 100)}`
-                    : formatPercent(item.discount * 100)}
+                    : `${item.plan.creditOnly ? (language === 'he' ? 'עד ' : 'Up to ') : ''}${formatPercent((item.plan.discountWindows[0]?.discount ?? item.discount) * 100)}`}
                   {item.isTiered && '*'}
                   {item.plan.requiresMembership && !item.plan.discountRange && '†'}
                 </Badge>
                 <p className="text-sm font-medium text-green-600 dark:text-green-400 mt-1">
-                  {language === 'he' ? 'חיסכון' : 'Save'}{' '}
+                  {item.plan.creditOnly
+                    ? (language === 'he' ? 'שווי צבירה נטו, עד' : 'Net app credit, up to')
+                    : (language === 'he' ? 'חיסכון' : 'Save')}{' '}
                   {item.minSavings !== undefined && item.maxSavings !== undefined
                     ? `${formatNIS(item.minSavings)}-${formatNIS(item.maxSavings)}`
                     : formatNIS(item.savings)}
@@ -237,8 +246,8 @@ export function NoSmartMeterCalculator({ onUploadClick }: NoSmartMeterCalculator
           ))}
           <p className="text-xs text-muted-foreground mt-3 pt-3 border-t">
             {language === 'he'
-              ? '† דורש מנוי/חברות קיימת לספק. החיסכון כולל מע"מ והוא רק על צריכה.'
-              : '† Requires existing subscription with provider. Savings incl. VAT, on usage only.'}
+              ? '† בכפוף לזכאות. בחישוב מסלול ימי חול, הצריכה היומית מוערכת כאחידה.'
+              : '† Eligibility applies. Weekday-plan estimates assume usage is spread evenly across the week.'}
           </p>
         </CardContent>
       </Card>

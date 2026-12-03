@@ -23,10 +23,11 @@ export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 // Time window for discount application
 export interface DiscountWindow {
-  days: DayOfWeek[]; // Which days this applies (0=Sunday, 1=Monday, etc.)
+  days: DayOfWeek[]; // Start days, including for overnight windows (0=Sunday, 1=Monday, etc.)
   startHour: number; // e.g., 7 for 7:00
   endHour: number; // e.g., 17 for 17:00 (if endHour < startHour, spans midnight)
   discount: number; // e.g., 0.16 = 16%
+  excludeOutsideDays?: boolean; // The supplier explicitly excludes other calendar days
 }
 
 // Electricity provider plan
@@ -50,6 +51,9 @@ export interface ElectricityPlan {
 
   // Optional cap on monthly savings (e.g., Yellow app has 50 NIS/month limit)
   maxMonthlySavings?: number;
+  monthlyFee?: number; // Additional supplier charge in NIS, including VAT
+  creditOnly?: boolean; // Benefit is paid to an app wallet
+  excludesHolidays?: boolean; // Skip Israeli Jewish holidays and their eves
 
   // Bill-based tiered discount (e.g., Cellcom "חשבון קטן הנחה גדולה")
   // Discount depends on monthly bill amount - sorted by maxBill ascending
@@ -89,7 +93,8 @@ export interface PlanResult {
   totalUsageKwh: number;
   baselineCost: number; // Without any discount (IEC standard rate)
   discountedCost: number; // With this plan
-  savings: number; // Savings in NIS (after cap if applicable)
+  savings: number; // Net benefit in NIS after caps and supplier fees
+  supplierFees: number;
   savingsPercent: number; // Effective discount percentage
   savingsCapped: boolean; // True if savings were limited by maxMonthlySavings
   uncappedSavings?: number; // What savings would be without the cap
